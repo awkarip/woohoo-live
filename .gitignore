@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Kunci rahasia
+.env*
+!.env.example
+.demo-users.local.json
+supabase/.temp/
+
+# Data asli dilarang masuk repo
+*.xlsx
+*.xls
+*.csv

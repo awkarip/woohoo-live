@@ -1,0 +1,5 @@
+project_id = "woohoo-live"
+
+[auth]
+# Pendaftaran umum dimatikan. Pengguna dibuat owner atau developer.
+enable_signup = false

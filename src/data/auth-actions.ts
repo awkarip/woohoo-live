@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { ROUTES } from "@/lib/routes";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createActionClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ export interface LoginState {
 const credentials = z.object({ email: z.email(), password: z.string().min(1).max(200) });
 
 export async function login(_: LoginState, form: FormData): Promise<LoginState> {
-  if (isDemoMode()) redirect("/overview");
+  if (isDemoMode()) redirect(ROUTES.overview);
 
   const typed = form.get("email");
   const email = typeof typed === "string" ? typed.trim() : "";
@@ -24,7 +25,7 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   const supabase = await createActionClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { email, error: loginMessage(error.status) };
-  redirect("/overview");
+  redirect(ROUTES.overview);
 }
 
 export async function logout(): Promise<void> {
@@ -33,7 +34,7 @@ export async function logout(): Promise<void> {
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) throw new Error(`Gagal keluar: ${error.message}`);
   }
-  redirect("/login");
+  redirect(ROUTES.login);
 }
 
 /** Tidak menyebut apakah emailnya terdaftar, supaya daftar pengguna tidak bisa ditebak. */

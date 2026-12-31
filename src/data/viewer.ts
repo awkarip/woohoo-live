@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import type { Role } from "@/domain/types";
+import { ROUTES } from "@/lib/routes";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createDataClient } from "@/lib/supabase/server";
 
@@ -32,7 +33,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
 
   const supabase = await createDataClient();
   const { data: session } = await supabase.auth.getClaims();
-  if (!session) redirect("/login");
+  if (!session) redirect(ROUTES.login);
 
   const { data, error } = await supabase
     .from("members")
@@ -40,7 +41,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     .eq("user_id", session.claims.sub)
     .maybeSingle();
   if (error) throw new Error(`Gagal membaca keanggotaan: ${error.message}`);
-  if (!data) redirect("/no-access");
+  if (!data) redirect(ROUTES.noAccess);
 
   const member = memberRow.parse(data);
   return { name: member.name, role: member.role, agencyId: member.agency_id, agencyName: member.agencies.name };

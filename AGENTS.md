@@ -16,19 +16,20 @@ Satu aplikasi Next.js, bukan monorepo. Pemakainya cuma owner dan officer lewat s
 
 ```text
 src/
-  app/
-    (auth)/          # login, no-access
-    (dashboard)/
-      overview/      # Beranda
-      sessions/      # Input Live
-      recap/         # Rekap per host, akun, hari
-      cash/          # Kas
-      roster/        # Host & Akun
-      settings/      # Kurs, saldo awal, kategori, pengguna, tutup buku
+  app/               # Rute saja: alamat, judul, layout, loading, error
+  features/          # Isi halaman, satu folder per fitur
+    overview/        # Beranda
+    sessions/        # Input Live
+    recap/           # Rekap per host, akun, hari
+    cash/            # Kas
+    roster/          # Host & Akun
+    settings/        # Kurs dan saldo awal
+    auth/            # Login, belum punya akses
+    shell/           # Menu dan kerangka dashboard
   components/        # Komponen UI yang dipakai lebih dari satu fitur
   domain/            # Rumus bisnis: fungsi murni, tanpa React dan tanpa Supabase
   data/              # Semua query dan mutasi Supabase
-  lib/               # Client Supabase, format angka/tanggal, util umum
+  lib/               # Alamat halaman, client Supabase, format angka/tanggal, util umum
 supabase/
   migrations/        # Skema, RLS, function, trigger
   tests/             # Tes hak akses per peran
@@ -36,16 +37,29 @@ scripts/             # seed-demo untuk data palsu, import/ untuk spreadsheet lam
 docs/                # Panduan tanpa data asli
 ```
 
-- **Arah impor**: `app` → `data` → `domain`. `domain` tidak boleh mengimpor dari `app` atau `data`.
-- **Antar fitur**: satu fitur tidak mengimpor `_components` atau `_hooks` milik fitur lain. Kalau dipakai bersama, pindahkan ke `src/components` atau `src/lib`.
+Isi satu fitur:
+
+```text
+src/features/cash/
+  CashPage.tsx       # Dipanggil rute, merangkai data dan komponen
+  export-cash.ts     # Isi route handler /cash/export
+  components/        # Tabel, form, dialog khusus fitur ini
+  hooks/             # State khusus fitur ini
+  lib/               # Helper khusus fitur ini
+```
+
+- **Rute dan isi dipisah.** File di `src/app/` hanya meneruskan `searchParams` ke komponen halaman dan mengatur judul. Query, rumus, dan tampilan ditulis di `src/features/`.
+- **Alamat halaman** diambil dari `ROUTES` di `src/lib/routes.ts`, tidak ditulis langsung. Mengganti alamat cukup di file itu dan nama folder di `src/app/`.
+- **Arah impor**: `app` → `features` → `data` → `domain`. Arah sebaliknya dilarang.
+- **Antar fitur** tidak boleh saling mengimpor. Yang dipakai bersama dipindah ke `src/components`, `src/lib`, atau `src/domain`. Di dalam satu fitur, pakai path relatif.
+- Aturan di atas dijaga `npm run lint`.
 - **Sistem lama terpisah**: jangan mengubah `woohoo-code-kit` (Apps Script) dari repo ini. Sistem itu tetap sumber resmi sampai masa paralel selesai.
 
 ---
 
 ## 2. Ukuran File & Modularitas
 
-- **`page.tsx` tipis**: target **≤ 300 baris**, batas keras 400. Isinya cuma merangkai layout, data, dan komponen.
-- **Colocation per fitur**: `_components/`, `_hooks/`, dan `_lib/` di dalam folder route.
+- **File di `src/app/`** paling panjang 40 baris. **Komponen halaman** seperti `CashPage.tsx` targetnya ≤ 120 baris. Batas keras semua file 400 baris.
 - **Pecah komponen** (modal, tabel, form) yang lewat **~120 baris**.
 - **Rumus dilarang di JSX.** Terlambat, omzet, rekap, saldo, dan kelengkapan data ditulis di `src/domain/` dan punya unit test.
 - **State**: maksimal 6–8 `useState` per komponen. Lebih dari itu pakai `useReducer` atau custom hook.

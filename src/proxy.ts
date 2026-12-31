@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ROUTES } from "@/lib/routes";
 import { getSupabaseEnv, SESSION_COOKIE } from "@/lib/supabase/env";
 
 /**
@@ -25,9 +26,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   });
 
   const { data } = await supabase.auth.getClaims();
-  if (data || request.nextUrl.pathname === "/login") return response;
+  if (data || request.nextUrl.pathname === ROUTES.login) return response;
 
-  const redirect = NextResponse.redirect(new URL("/login", request.url));
+  const redirect = NextResponse.redirect(new URL(ROUTES.login, request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;
 }

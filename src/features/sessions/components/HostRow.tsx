@@ -4,7 +4,7 @@ import { useState } from "react";
 import { hasSecondAccount, type DraftErrors, type DraftField, type SessionDraft } from "@/domain/session-draft";
 import { SESSION_STATUSES } from "@/domain/types";
 import { formatLabel } from "@/lib/format";
-import type { DraftDispatch, PendingHost } from "../_hooks/useSessionDrafts";
+import type { DraftDispatch, PendingHost } from "../hooks/useSessionDrafts";
 import { accountOptions, type AccountOption } from "./EditSession";
 
 /** Lebar kolom di layar besar. Di layar kecil tiap host menjadi kartu. */

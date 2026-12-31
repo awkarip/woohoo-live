@@ -20,12 +20,37 @@ const eslintConfig = defineConfig([
   {
     files: ["src/domain/**/*.ts"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: ["react", "next/*", "@/app/*", "@/data/*", "@/components/*"] }],
+      "no-restricted-imports": ["error", { patterns: ["react", "next/*", "@/app/*", "@/features/*", "@/data/*", "@/components/*"] }],
     },
   },
   {
     files: ["src/data/**/*.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: ["@/app/*", "@/components/*"] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: ["@/app/*", "@/features/*", "@/components/*"] }] },
+  },
+  {
+    files: ["src/components/**/*.tsx", "src/lib/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: ["@/app/*", "@/features/*"] }] },
+  },
+  {
+    // Fitur tidak boleh saling mengimpor. Isi satu fitur diimpor lewat path relatif.
+    files: ["src/features/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@/features/*", "../../*", "@/app/*"], message: "Pindahkan yang dipakai bersama ke src/components, src/lib, atau src/domain." }] },
+      ],
+    },
+  },
+  {
+    // Rute hanya menyambungkan alamat ke fitur.
+    files: ["src/app/**/*.{ts,tsx}"],
+    rules: {
+      "max-lines": ["error", { max: 40 }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@/data/*", "@/domain/*"], message: "Isi halaman ditulis di src/features, bukan di rute." }] },
+      ],
+    },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatDay, formatNumber, formatRupiah } from "@/lib/format";
-import { niceStep, smoothPath } from "../_lib/chart-geometry";
+import { niceStep, smoothPath } from "../lib/chart-geometry";
 
 export interface Series {
   name: string;

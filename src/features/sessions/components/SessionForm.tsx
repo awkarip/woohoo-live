@@ -7,7 +7,7 @@ import { Toast, useToast } from "@/components/Toast";
 import { UnsavedChanges } from "@/components/UnsavedChanges";
 import { saveSessions, type SaveSessionsResult } from "@/data/session-actions";
 import { firstDraftError, parseDraft, type DraftErrors } from "@/domain/session-draft";
-import { useSessionDrafts, type PendingHost } from "../_hooks/useSessionDrafts";
+import { useSessionDrafts, type PendingHost } from "../hooks/useSessionDrafts";
 import type { AccountOption } from "./EditSession";
 import { HostRow, ROW_GRID } from "./HostRow";
 import { SortToggle, type SortBy } from "./SortToggle";

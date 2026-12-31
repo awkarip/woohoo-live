@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/Card";
 import type { Overview } from "@/domain/overview";
 import { formatDay } from "@/lib/format";
+import { ROUTES } from "@/lib/routes";
 import { hrefWith } from "@/lib/search-params";
 
 const LIMIT = 6;
@@ -21,7 +22,7 @@ export function IncompleteList({ items, hostName }: IncompleteListProps) {
               <span className="w-14 text-muted">{formatDay(session.date)}</span>
               <b className="w-24">{hostName(session.hostId)}</b>
               <span className="flex-1">{reason}</span>
-              <Link href={hrefWith("/sessions", { date: session.date })} className="font-semibold text-accent">
+              <Link href={hrefWith(ROUTES.sessions, { date: session.date })} className="font-semibold text-accent">
                 Buka tanggal ini
               </Link>
             </li>

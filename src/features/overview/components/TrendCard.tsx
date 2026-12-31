@@ -3,6 +3,7 @@ import { Card } from "@/components/Card";
 import { SegmentedLinks } from "@/components/SegmentedLinks";
 import type { Overview } from "@/domain/overview";
 import { formatDay } from "@/lib/format";
+import { ROUTES } from "@/lib/routes";
 import { hrefWith } from "@/lib/search-params";
 import { TrendChart, type Series } from "./TrendChart";
 
@@ -52,7 +53,7 @@ export function TrendCard({ overview, chart, showFinance, month, hrefFor }: Tren
           unit={chart === "coins" ? "coins" : "rupiah"}
         />
       )}
-      <Link href={hrefWith("/recap", { view: "day", month })} className="mt-3 inline-block font-semibold text-accent">
+      <Link href={hrefWith(ROUTES.recap, { view: "day", month })} className="mt-3 inline-block font-semibold text-accent">
         Lihat tabel harian
       </Link>
     </Card>

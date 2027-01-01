@@ -25,12 +25,12 @@ const addResult = (run: Run, sessionId: string, slot: number, accountId: string 
 
 describe("sesi live", () => {
   it("menerima sesi hadir dengan dua akun, dan sesi libur", async () => {
-    await as(db, A.officer, async (run) => {
+    await as(db, A.manager, async (run) => {
       const { id } = await addSession(run, "HADIR", 370);
       await addResult(run, id, 1, A.account, 480, 1000);
       await addResult(run, id, 2, A.secondAccount, 60, 500);
     });
-    await as(db, A.officer, (run) => addSession(run, "LIBUR"));
+    await as(db, A.manager, (run) => addSession(run, "LIBUR"));
   });
 
   it.each<[string, RegExp, (run: Run) => Promise<unknown>]>([
@@ -42,11 +42,11 @@ describe("sesi live", () => {
     ["hasil ditambahkan ke sesi yang jadi libur", /tidak hadir/, (run) => run(`update public.live_sessions set status = 'LIBUR', check_in_min = null where id = '${A.session}'`)],
     ["semua akun dihapus dari sesi hadir", /pilih akun/, (run) => run(`delete from public.live_session_accounts where session_id = '${A.session}'`)],
   ])("menolak %s", async (_, message, work) => {
-    await expect(as(db, A.officer, work)).rejects.toThrow(message);
+    await expect(as(db, A.manager, work)).rejects.toThrow(message);
   });
 
   it("menolak dua sesi untuk host yang sama di satu tanggal", async () => {
-    const twice = as(db, A.officer, async (run) => {
+    const twice = as(db, A.manager, async (run) => {
       await addSession(run, "LIBUR");
       await addSession(run, "SAKIT");
     });
@@ -54,7 +54,7 @@ describe("sesi live", () => {
   });
 
   it("menolak akun 1 dan akun 2 yang sama", async () => {
-    const same = as(db, A.officer, (run) => addResult(run, A.session, 2, A.account, 60));
+    const same = as(db, A.manager, (run) => addResult(run, A.session, 2, A.account, 60));
     await expect(same).rejects.toThrow(/duplicate key/);
   });
 });
@@ -120,6 +120,21 @@ describe("kas dari pengguna", () => {
     expect(await as(db, A.owner, (run) => add(run, "Gaji", 10))).toEqual([{ type: "expense", code: "K0003" }]);
   });
 
+  it("jenis yang salah bisa dibetulkan, tapi hanya mengikuti kategori", async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.cash_transactions (agency_id, transaction_date, description, category_id, type, amount)
+       values ($1, '2026-11-04', 'Event', $2, 'income', 313) returning id`,
+      [A.agency, A.salary],
+    );
+    const old = rows[0]?.id;
+    const update = (id: string | undefined, set: string) => as(db, A.owner, (run) => run(`update public.cash_transactions set ${set} where id = $1 returning type`, [id]));
+    expect(await update(old, "note = 'catatan'")).toEqual([{ type: "income" }]);
+    expect(await update(old, "type = 'expense'")).toEqual([{ type: "expense" }]);
+    // Yang sudah benar tidak bisa dibalik.
+    expect(await update(A.salaryPaid, "type = 'income'")).toEqual([{ type: "expense" }]);
+    await db.query("delete from public.cash_transactions where id = $1", [old]);
+  });
+
   it("menolak nominal nol dan keterangan kosong", async () => {
     await expect(as(db, A.owner, (run) => add(run, "Gaji", 0))).rejects.toThrow(/Nominal/);
     await expect(as(db, A.owner, (run) => add(run, " ", 10))).rejects.toThrow(/Keterangan/);
@@ -147,10 +162,10 @@ describe("tutup buku", () => {
     await expect(inClosedMonth(sql)).rejects.toThrow(/tutup buku/);
   });
 
-  it("officer juga terkena, walau tidak bisa membaca status tutup buku", async () => {
+  it("manager juga terkena, walau tidak bisa membaca status tutup buku", async () => {
     await db.exec(close);
     try {
-      const edit = as(db, A.officer, (run) => run(`update public.live_sessions set note = 'X' where id = '${A.session}'`));
+      const edit = as(db, A.manager, (run) => run(`update public.live_sessions set note = 'X' where id = '${A.session}'`));
       await expect(edit).rejects.toThrow(/tutup buku/);
     } finally {
       await db.exec(`delete from public.monthly_closings where month = '2026-11-01'`);
@@ -186,7 +201,7 @@ describe("laporan", () => {
 
   it("mengambil akun dan jadwal terakhir sebelum tanggal itu", async () => {
     const read = (date: string) =>
-      as(db, A.officer, (run) => run("select account_id, schedule_min from public.last_sessions_before($1, $2)", [A.agency, date]));
+      as(db, A.manager, (run) => run("select account_id, schedule_min from public.last_sessions_before($1, $2)", [A.agency, date]));
     expect(await read("2026-11-03")).toEqual([{ account_id: A.account, schedule_min: 360 }]);
     expect(await read("2026-11-02")).toEqual([]);
   });
@@ -202,9 +217,9 @@ it("log mencatat pelaku serta data sebelum dan sesudah", async () => {
 
 describe("host dan akun", () => {
   const addHost = (name: string) =>
-    as(db, A.officer, (run) => run("insert into public.hosts (agency_id, name) values ($1, $2) returning code", [A.agency, name]));
+    as(db, A.manager, (run) => run("insert into public.hosts (agency_id, name) values ($1, $2) returning code", [A.agency, name]));
   const addAccount = (username: string) =>
-    as(db, A.officer, (run) =>
+    as(db, A.manager, (run) =>
       run("insert into public.tiktok_accounts (agency_id, username) values ($1, $2) returning code", [A.agency, username]),
     );
 
@@ -219,7 +234,7 @@ describe("host dan akun", () => {
   });
 
   it("menonaktifkan host tidak menghapus riwayatnya", async () => {
-    const rows = await as(db, A.officer, async (run) => {
+    const rows = await as(db, A.manager, async (run) => {
       await run("update public.hosts set status = 'NONAKTIF' where id = $1", [A.host]);
       return run("select count(*)::int as n from public.live_sessions where host_id = $1", [A.host]);
     });

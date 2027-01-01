@@ -59,7 +59,8 @@ export async function openMemoryTarget(existing?: PGlite): Promise<ImportTarget 
     const nested =
       table === "live_sessions"
         ? `|| jsonb_build_object('live_session_accounts', coalesce(
-             (select jsonb_agg(to_jsonb(a)) from public.live_session_accounts a where a.session_id = t.id), '[]'))`
+             (select jsonb_agg(to_jsonb(a)) from public.live_session_accounts a where a.session_id = t.id), '[]'),
+             'session_reviews', (select to_jsonb(r) from public.session_reviews r where r.session_id = t.id))`
         : "";
     const result = await db.query<{ row: unknown }>(`select to_jsonb(t) ${nested} as row from public.${table} t where agency_id = $1`, [agencyId]);
     return result.rows.map((r) => r.row);

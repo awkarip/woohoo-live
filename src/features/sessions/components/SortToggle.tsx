@@ -15,7 +15,7 @@ const OPTIONS: { value: SortBy; label: string }[] = [
 export function SortToggle({ value, onChange, onMarkAll }: SortToggleProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div role="group" aria-label="Urutan" className="inline-flex rounded-lg bg-[#f0f0f3] p-0.5">
+      <div role="group" aria-label="Urutan" className="inline-flex rounded-lg bg-fill p-0.5">
         {OPTIONS.map((option) => (
           <button
             key={option.value}

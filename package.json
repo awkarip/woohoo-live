@@ -11,12 +11,14 @@
     "test": "vitest run",
     "test:rls": "vitest run supabase/tests",
     "db:seed": "tsx --env-file=.env.local scripts/seed-demo.mts",
-    "db:import": "tsx --env-file-if-exists=.env.local scripts/import/main.mts"
+    "db:import": "tsx --env-file-if-exists=.env.local scripts/import/main.mts",
+    "data:local": "tsx scripts/local-data/main.mts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
+    "fflate": "^0.8.4",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31,7 +33,6 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
-    "fflate": "^0.8.4",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.18",
     "typescript": "~6.0",

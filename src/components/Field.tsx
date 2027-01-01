@@ -1,4 +1,4 @@
-const CONTROL = "mt-1 block min-h-11 w-full rounded-lg border border-[#cfcac4] bg-card px-3 text-base text-ink";
+const CONTROL = "mt-1 block min-h-11 w-full rounded-lg border border-field bg-card px-3 text-base text-ink file:mr-3 file:h-10 file:font-semibold";
 
 export function TextField({ label, ...input }: { label: string } & React.ComponentProps<"input">) {
   return (
@@ -46,6 +46,15 @@ export function SelectField({ label, name, defaultValue, options = [], groups = 
           </optgroup>
         ))}
       </select>
+    </label>
+  );
+}
+
+export function TextAreaField({ label, ...input }: { label: string } & React.ComponentProps<"textarea">) {
+  return (
+    <label className="block font-medium text-muted">
+      {label}
+      <textarea autoComplete="off" {...input} className={`${CONTROL} py-2 tabular-nums`} />
     </label>
   );
 }

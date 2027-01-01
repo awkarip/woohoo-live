@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseClock, parseDecimal, parseDuration, parseWhole, type Parsed } from "./parse-input";
+import { parseClock, parseDecimal, parseDuration, parseWhole, type Parsed, parseMoney } from "./parse-input";
 
 const value = (parsed: Parsed) => (parsed.ok ? parsed.value : "ditolak");
 
@@ -23,5 +23,15 @@ describe("membaca isian", () => {
     expect(value(parseClock("24:00"))).toBe(0);
     expect(value(parseClock("23:59"))).toBe(1439);
     expect(value(parseClock(""))).toBe(null);
+  });
+});
+
+describe("nominal rupiah", () => {
+  it.each([["250.000", 250_000], ["250rb", 250_000], ["1,5jt", 1_500_000], ["1.5 juta", 1_500_000], ["12K", 12_000], ["", null]])("%s", (text, value) => {
+    expect(parseMoney(text)).toEqual({ ok: true, value });
+  });
+
+  it.each(["1.500rb", "1,5", "dua juta", "-5rb"])("menolak %s", (text) => {
+    expect(parseMoney(text)).toEqual({ ok: false });
   });
 });

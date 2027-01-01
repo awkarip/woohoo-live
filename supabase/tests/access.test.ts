@@ -10,6 +10,7 @@ afterAll(() => db.close());
 
 const TABLES = [
   "agencies",
+  "agency_settings",
   "members",
   "hosts",
   "tiktok_accounts",
@@ -20,6 +21,27 @@ const TABLES = [
   "exchange_rates",
   "monthly_closings",
   "audit_logs",
+  "wallets",
+  "wallet_transfers",
+  "debts",
+  "payroll_rules",
+  "payslips",
+  "session_reviews",
+  "staff",
+  "investors",
+  "agents",
+  "creators",
+  "bonus_rules",
+  "partner_slips",
+  "backstage_results",
+  "attendance_devices",
+  "attendance_pins",
+  "attendance_scans",
+  "attendance_corrections",
+  "attendance_schedules",
+  "schedule_day_colors",
+  "host_logins",
+  "live_reports",
 ];
 const DENIED = /permission denied|row-level security/;
 const read = (user: string | null, sql: string) => as(db, user, (run) => run(sql));
@@ -83,7 +105,7 @@ describe("pemisahan agensi", () => {
     ["kategori", `update public.cash_categories set name = 'X' where id = '${B.income}' returning id`],
     ["kurs", `update public.exchange_rates set usd_rate = 1 where agency_id = '${B.agency}' returning month`],
     ["saldo", `update public.monthly_closings set opening_balance = 1 where agency_id = '${B.agency}' returning month`],
-    ["anggota", `update public.members set status = 'inactive' where user_id = '${B.officer}' returning user_id`],
+    ["anggota", `update public.members set status = 'inactive' where user_id = '${B.manager}' returning user_id`],
   ])("owner tidak bisa mengubah %s agensi lain", async (_, sql) => {
     expect(await read(A.owner, sql)).toEqual([]);
   });
@@ -121,9 +143,9 @@ describe("pemisahan agensi", () => {
   });
 });
 
-describe("officer", () => {
+describe("manager", () => {
   it("bisa mengerjakan tugas hariannya", async () => {
-    const counts = await as(db, A.officer, async (run) => {
+    const counts = await as(db, A.manager, async (run) => {
       await run(`insert into public.hosts (agency_id, name) values ('${A.agency}', 'CITRA')`);
       await run(`update public.tiktok_accounts set status = 'NONAKTIF' where id = '${A.account}'`);
       await run(
@@ -135,13 +157,24 @@ describe("officer", () => {
     expect(counts).toEqual([{ hosts: 3, rates: 1 }]);
   });
 
+  it("bisa mengisi catatan host, akun, dan kas", async () => {
+    const notes = await as(db, A.manager, async (run) => {
+      await run(`update public.hosts set note = 'n1' where id = '${A.host}'`);
+      await run(`update public.tiktok_accounts set note = 'n2' where id = '${A.account}'`);
+      await run("update public.cash_transactions set note = 'n3' where description = 'Setoran'");
+      return run(`select (select note from public.hosts where id = '${A.host}') host,
+        (select note from public.tiktok_accounts where id = '${A.account}') account, (select note from public.cash_transactions) cash`);
+    });
+    expect(notes).toEqual([{ host: "n1", account: "n2", cash: "n3" }]);
+  });
+
   it("tidak melihat kategori, transaksi, saldo, atau log yang memuat gaji", async () => {
-    expect(await read(A.officer, "select name from public.cash_categories")).toEqual([{ name: "Pendapatan Koin" }]);
-    expect(await read(A.officer, "select description from public.cash_transactions")).toEqual([{ description: "Setoran" }]);
-    expect(await read(A.officer, "select sum(amount)::int as total from public.cash_transactions")).toEqual([{ total: 5000 }]);
-    expect(await read(A.officer, "select * from public.monthly_closings")).toEqual([]);
-    expect(await read(A.officer, "select * from public.audit_logs")).toEqual([]);
-    expect(await read(A.officer, `select public.opening_balance_for('${A.agency}', '2026-11-01') as value`)).toEqual([{ value: null }]);
+    expect(await read(A.manager, "select name from public.cash_categories")).toEqual([{ name: "Pendapatan Koin" }]);
+    expect(await read(A.manager, "select description from public.cash_transactions")).toEqual([{ description: "Setoran" }]);
+    expect(await read(A.manager, "select sum(amount)::int as total from public.cash_transactions")).toEqual([{ total: 5000 }]);
+    expect(await read(A.manager, "select * from public.monthly_closings")).toEqual([]);
+    expect(await read(A.manager, "select * from public.audit_logs")).toEqual([]);
+    expect(await read(A.manager, `select public.opening_balance_for('${A.agency}', '2026-11-01') as value`)).toEqual([{ value: null }]);
   });
 
   it("tidak bisa menulis gaji atau menyamarkan kas menjadi gaji", async () => {
@@ -149,9 +182,9 @@ describe("officer", () => {
       values ('${A.agency}', '2026-11-03', 'Gaji', '${A.salary}', 1)`;
     const move = `update public.cash_transactions set category_id = '${A.salary}'`;
     const edit = `update public.cash_transactions set amount = 1 where id = '${A.salaryPaid}' returning id`;
-    await expect(read(A.officer, insert)).rejects.toThrow();
-    await expect(read(A.officer, move)).rejects.toThrow();
-    expect(await read(A.officer, edit)).toEqual([]);
+    await expect(read(A.manager, insert)).rejects.toThrow();
+    await expect(read(A.manager, move)).rejects.toThrow();
+    expect(await read(A.manager, edit)).toEqual([]);
   });
 
   it.each([
@@ -160,28 +193,28 @@ describe("officer", () => {
     ["saldo", `update public.monthly_closings set opening_balance = 1 returning month`],
     ["peran sendiri", `update public.members set role = 'owner' returning user_id`],
   ])("tidak bisa mengubah %s", async (_, sql) => {
-    expect(await read(A.officer, sql)).toEqual([]);
+    expect(await read(A.manager, sql)).toEqual([]);
   });
 
   it("hanya melihat dirinya di daftar anggota", async () => {
-    expect(await read(A.officer, "select user_id from public.members")).toEqual([{ user_id: A.officer }]);
+    expect(await read(A.manager, "select user_id from public.members")).toEqual([{ user_id: A.manager }]);
   });
 });
 
 describe("owner", () => {
   it("melihat gaji, saldo, dan semua anggota", async () => {
     expect(await read(A.owner, "select count(*)::int as n from public.cash_transactions")).toEqual([{ n: 2 }]);
-    expect(await read(A.owner, "select count(*)::int as n from public.members")).toEqual([{ n: 3 }]);
+    expect(await read(A.owner, "select count(*)::int as n from public.members")).toEqual([{ n: 5 }]);
   });
 
-  it("bisa menonaktifkan officer, tapi tidak mengubah dirinya sendiri", async () => {
+  it("bisa menonaktifkan manager, tapi tidak mengubah dirinya sendiri", async () => {
     const sql = (user: string) => `update public.members set status = 'inactive' where user_id = '${user}' returning user_id`;
-    expect(await read(A.owner, sql(A.officer))).toHaveLength(1);
+    expect(await read(A.owner, sql(A.manager))).toHaveLength(1);
     expect(await read(A.owner, sql(A.owner))).toEqual([]);
   });
 
   it.each([
-    ["memindah anggota ke agensi lain", `update public.members set agency_id = '${B.agency}' where user_id = '${A.officer}'`],
+    ["memindah anggota ke agensi lain", `update public.members set agency_id = '${B.agency}' where user_id = '${A.manager}'`],
     ["menambah anggota sendiri", `insert into public.members (user_id, agency_id, name, role) values ('${STRANGER}', '${A.agency}', 'X', 'owner')`],
     ["memindah host ke agensi lain", `update public.hosts set agency_id = '${B.agency}'`],
     ["mengganti kode", "update public.hosts set code = 'H99'"],

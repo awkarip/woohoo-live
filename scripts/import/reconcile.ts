@@ -10,7 +10,7 @@ import { netCash, openingBalanceFor, rateForMonth, revenueRupiah, sumCash, type 
 import { buildRecap, recapTotals } from "../../src/domain/recap";
 import type { CashCategory, CashTransaction, Host, LiveSession, TiktokAccount } from "../../src/domain/types";
 import { excelDate, type ImportData } from "./convert";
-import type { Row, Workbook } from "./read-workbook";
+import type { Row, Workbook } from "../../src/lib/read-workbook";
 
 export interface Snapshot {
   hosts: Host[];

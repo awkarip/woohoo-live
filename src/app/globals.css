@@ -1,20 +1,78 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
-  --color-page: #f7f7f8;
+  --color-page: #f5f6f7;
   --color-card: #ffffff;
-  --color-ink: #16161d;
-  --color-muted: #666873;
-  --color-line: #e6e6eb;
-  --color-accent: #e0234a;
-  --color-accent-dark: #c41a3d;
-  --color-accent-soft: #fff0f3;
-  --color-series-2: #17a89b;
+  --color-ink: #222727;
+  --color-muted: #646969;
+  --color-line: #e8eaea;
+  /** Garis kotak isian. */
+  --color-field: #cbd0d0;
+  /** Latar tombol dan pilihan di atas halaman. */
+  --color-fill: #eceeef;
+  --color-accent: #0057d9;
+  --color-accent-dark: #0047b3;
+  --color-accent-soft: #eaf2ff;
+  /** Garis penanda, tidak untuk tulisan. */
+  --color-accent-line: #2f7dff;
+  --color-on-accent: #ffffff;
+  --color-danger: #c41a3d;
+  --color-danger-soft: #fff0f3;
   --color-good: #087a55;
   --color-good-soft: #e2f5ed;
   --color-warn: #96500a;
   --color-warn-soft: #fff8e8;
+  --color-warn-line: #f6e3b4;
+  /** Grafik. Yang pertama untuk satu seri, yang kedua untuk uang keluar. */
+  --color-series-1: #2670e8;
+  --color-series-2: #e0234a;
+  /** Grafik porsi, sesudah series-1. Urutannya sudah diperiksa untuk buta warna. */
+  --color-share-2: #f47230;
+  --color-share-3: #00b894;
+  --color-share-4: #f2a600;
+  /** Tabel jadwal dan rekap absensi. */
+  --color-grid: #d3d3da;
+  --color-band: #16161d;
+}
+
+html {
+  color-scheme: light;
+}
+
+/** Hanya di layar, supaya slip yang dicetak tetap hitam di atas putih. */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-page: #0d0c13;
+    --color-card: #16151c;
+    --color-ink: #f3f5f6;
+    --color-muted: #a2a5a8;
+    --color-line: #2a2931;
+    --color-field: #4a4b52;
+    --color-fill: #24232b;
+    --color-accent: #78adff;
+    --color-accent-dark: #9cc3ff;
+    --color-accent-soft: #1b2c4d;
+    --color-accent-line: #78adff;
+    --color-on-accent: #0d0c13;
+    --color-danger: #ff8c8a;
+    --color-danger-soft: #3d1c22;
+    --color-good: #6bcf93;
+    --color-good-soft: #17332a;
+    --color-warn: #edb562;
+    --color-warn-soft: #33280f;
+    --color-warn-line: #574419;
+    --color-series-1: #4a8cf5;
+    --color-series-2: #d93a60;
+    --color-share-2: #e76624;
+    --color-share-3: #00a888;
+    --color-share-4: #d28e05;
+    --color-grid: #3a3942;
+    --color-band: #4a4b52;
+  }
 }
 
 body {
@@ -23,7 +81,47 @@ body {
   font-size: 14px;
 }
 
+/** Panah bawaan tiap browser berbeda dan mepet ke tepi, jadi digambar sendiri. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8186' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 1.75rem;
+}
+
+/** Cukup pudar supaya contoh isian tidak dikira sudah terisi. */
+::placeholder {
+  color: color-mix(in srgb, var(--color-muted) 65%, transparent);
+  opacity: 1;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/** Dokumen resmi seperti slip gaji: selalu kertas putih, juga di mode gelap, dengan huruf dokumen biasa. */
+.paper {
+  color-scheme: light;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --color-card: #ffffff;
+  --color-ink: #1b1f23;
+  --color-muted: #555c63;
+  --color-line: #bfc5ca;
+  --color-fill: #f2f4f5;
+  print-color-adjust: exact;
+}
+
+/** Tanpa margin, browser tidak ikut mencetak alamat web dan tanggal. Jaraknya diatur di slipnya. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  body {
+    background: white;
+  }
 }

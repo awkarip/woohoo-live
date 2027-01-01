@@ -1,7 +1,8 @@
+import { can } from "./access";
 import type { CashTransaction, CashType, Role } from "./types";
 import { monthOf } from "./calendar";
 
-/** Kurs per bulan, contoh `{ "2026-10": 17900 }`. */
+/** Kurs per bulan, contoh `{ "2026-10": 16500 }`. */
 export type RatesByMonth = Record<string, number>;
 
 export interface OpeningBalance {
@@ -44,4 +45,4 @@ export function openingBalanceFor(
 }
 
 /** Saldo, laba/rugi, dan kategori sensitif hanya untuk owner. */
-export const canSeeFinance = (role: Role): boolean => role === "owner";
+export const canSeeFinance = (role: Role): boolean => can(role, "finance");

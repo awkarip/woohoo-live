@@ -1,41 +1,27 @@
+import { KpiGrid, type Kpi } from "@/components/KpiGrid";
 import type { Overview } from "@/domain/overview";
+import { describeChange, formatPeriod } from "@/lib/compare";
 import { formatNumber, formatRupiah } from "@/lib/format";
-
-interface Kpi {
-  title: string;
-  value: string;
-  note: string;
-}
 
 const rupiahOr = (value: number | null, fallback: string) => (value === null ? fallback : formatRupiah(value));
 
 function ownerCards(overview: Overview): Kpi[] {
+  const { comparison } = overview;
+  const than = formatPeriod(comparison);
   return [
-    {
-      title: "Total koin",
-      value: formatNumber(overview.totals.coins),
-      note: overview.revenue === null ? "Kurs belum diisi" : `Omzet ${formatRupiah(overview.revenue)}`,
-    },
-    {
-      title: "Kas masuk",
-      value: formatRupiah(overview.income),
-      note: `Saldo awal bulan ${rupiahOr(overview.openingBalance, "belum diisi")}`,
-    },
-    { title: "Kas keluar", value: formatRupiah(overview.expense), note: "Termasuk gaji jika sudah dicatat" },
-    {
-      title: "Selisih kas",
-      value: formatRupiah(overview.income - overview.expense),
-      note: `Saldo akhir bulan ${rupiahOr(overview.closingBalance, "belum ada")}`,
-    },
+    { title: "Total koin", value: formatNumber(overview.totals.coins), note: describeChange(overview.totals.coins, comparison.coins, than) },
+    { title: "Perkiraan omzet", value: rupiahOr(overview.revenue, "Kurs belum diisi"), note: "Dari USD live, belum tentu sudah cair" },
+    { title: "Kas masuk", value: formatRupiah(overview.income), note: describeChange(overview.income, comparison.income, than) },
+    { title: "Kas keluar", value: formatRupiah(overview.expense), note: describeChange(overview.expense, comparison.expense, than) },
   ];
 }
 
-function officerCards(overview: Overview, rate: number | null): Kpi[] {
+function managerCards(overview: Overview, rate: number | null): Kpi[] {
   return [
     {
       title: "Total koin",
       value: formatNumber(overview.totals.coins),
-      note: `${formatNumber(overview.totals.present)} live`,
+      note: describeChange(overview.totals.coins, overview.comparison.coins, formatPeriod(overview.comparison)),
     },
     {
       title: "Perkiraan omzet",
@@ -48,21 +34,12 @@ function officerCards(overview: Overview, rate: number | null): Kpi[] {
 
 interface KpiCardsProps {
   overview: Overview;
+  /** null kalau kursnya belum ada, atau periodenya memakai beberapa kurs. */
   rate: number | null;
   showFinance: boolean;
 }
 
 export function KpiCards({ overview, rate, showFinance }: KpiCardsProps) {
-  const cards = showFinance ? ownerCards(overview) : officerCards(overview, rate);
-  return (
-    <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
-      {cards.map((card) => (
-        <div key={card.title} className="min-w-0 rounded-xl border border-line bg-card p-4">
-          <dt className="text-[13px] text-muted">{card.title}</dt>
-          <dd className="my-1 text-base font-bold sm:text-[22px]">{card.value}</dd>
-          <dd className="text-[12.5px] text-muted">{card.note}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  const cards = showFinance ? ownerCards(overview) : managerCards(overview, rate);
+  return <KpiGrid cards={cards} />;
 }

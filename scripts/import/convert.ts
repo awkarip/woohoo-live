@@ -4,8 +4,9 @@
  * atau menunjuk ke kode yang tidak ada menggagalkan seluruh impor.
  */
 import { SESSION_STATUSES, type CashType, type HostType, type ActiveStatus, type SessionStatus } from "../../src/domain/types";
+import { rateChanges } from "../../src/domain/rate";
 import { HOST_TYPES } from "../../src/domain/roster";
-import type { CellValue, Row, Workbook } from "./read-workbook";
+import type { CellValue, Row, Workbook } from "../../src/lib/read-workbook";
 
 export interface ImportAccountResult {
   slot: 1 | 2;
@@ -55,7 +56,7 @@ export interface ImportData {
 
 const DAY = 1440;
 const STATUSES: ActiveStatus[] = ["AKTIF", "NONAKTIF", "PERLU KONFIRMASI"];
-/** Kategori yang tidak boleh dilihat officer. Kasbon ikut disembunyikan sesuai asumsi di README. */
+/** Kategori yang tidak boleh dilihat manager. Kasbon ikut disembunyikan sesuai asumsi di README. */
 const SENSITIVE = /gaji|kasbon/i;
 
 /** 46296 menjadi 2026-10-01. Excel menghitung hari sejak 30 Desember 1899. */
@@ -253,7 +254,10 @@ function readSettings(workbook: Workbook, problems: string[]): Pick<ImportData, 
     .sort((a, b) => a.month.localeCompare(b.month));
 
   const single = rows.find((row) => row.number === 5)?.cells.B;
-  const rates = months.flatMap(({ month, rate }) => (rate ? [{ month, usd_rate: rate }] : []));
+  // Sheet mengisi kurs yang sama sampai bertahun-tahun ke depan. Kalau semuanya ikut, kurs baru hanya berlaku sebulan.
+  const rates = rateChanges(months.flatMap(({ month, rate }) => (rate ? [{ month, rate }] : [])))
+    .toReversed()
+    .map(({ month, rate }) => ({ month, usd_rate: rate }));
   const [first] = months;
   if (rates.length === 0 && first && typeof single === "number") rates.push({ month: first.month, usd_rate: single });
   if (rates.length === 0) problems.push("Pengaturan: kurs tidak ditemukan.");

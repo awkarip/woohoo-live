@@ -1,7 +1,7 @@
+import { formatNumber, formatUsd } from "@/lib/format";
+import { DAY, isDate } from "./calendar";
 import type { LiveSession, SessionAccount } from "./types";
-import { isDate } from "./calendar";
 
-const DAY = 1440;
 const MAX_COINS = 1e8;
 const MAX_USD = 1e6;
 
@@ -32,6 +32,35 @@ export function incompleteReason(session: LiveSession): string | null {
   if (coins && !session.accounts.some((a) => a.slot === 1 && a.accountId)) return "Akun kosong";
   return null;
 }
+
+/** Satu koin bernilai $0,01 dan biasanya 40%-nya diterima. */
+const COIN_USD = 0.01;
+export const NORMAL_SHARE = 40;
+/** USD yang biasanya diterima dari sejumlah koin. */
+export const normalUsd = (coins: number): number => (coins * COIN_USD * NORMAL_SHARE) / 100;
+const PERCENT = /(\d+(?:[.,]\d+)?)\s*%/g;
+
+/**
+ * Peringatan kalau USD satu akun tidak sebanding dengan koinnya, atau null kalau wajar.
+ * Persen di kolom Pelanggaran menurunkan batas bawahnya, karena pelanggaran mengurangi bagian yang diterima.
+ * Ini hanya peringatan, jadi datanya tetap bisa disimpan dan disetujui.
+ */
+export function usdProblem({ coins, usd, violation }: Pick<SessionAccount, "coins" | "usd" | "violation">): string | null {
+  const shares = [...violation.matchAll(PERCENT)].map((match) => Number(match[1]?.replace(",", ".")));
+  const high = normalUsd(coins);
+  const low = (coins * COIN_USD * Math.min(NORMAL_SHARE, ...shares)) / 100;
+  const margin = (value: number) => Math.max(0.05, value * 0.1);
+  if (usd >= low - margin(low) && usd <= high + margin(high)) return null;
+  const expected = low === high ? `sekitar ${formatUsd(high)}` : `${formatUsd(low)} sampai ${formatUsd(high)}`;
+  return `${formatUsd(usd)} tidak sebanding dengan ${formatNumber(coins)} koin, biasanya ${expected}`;
+}
+
+export const sessionUsdProblem = (session: LiveSession): string | null =>
+  session.accounts.map(usdProblem).find((problem) => problem !== null) ?? null;
+
+/** Yang USD-nya janggal harus disetujui satu per satu, supaya pasti dilihat. */
+export const canBulkApprove = (session: LiveSession): boolean =>
+  !session.review && !incompleteReason(session) && !sessionUsdProblem(session);
 
 /**
  * Memeriksa input baru atau perubahan. Hasilnya daftar masalah, kosong kalau lolos.

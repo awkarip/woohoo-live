@@ -1,7 +1,7 @@
 /** Isian form Input Live: teks yang diketik pengguna, sebelum diperiksa. */
 import { formatMinutes, formatNumber } from "@/lib/format";
 import { parseClock, parseDecimal, parseDuration, parseWhole, type Parsed } from "./parse-input";
-import { validateSession } from "./session";
+import { usdProblem, validateSession } from "./session";
 import { SESSION_STATUSES, type LiveSession, type SessionAccount } from "./types";
 
 export const DRAFT_FIELDS = [
@@ -106,7 +106,7 @@ const NO_RESULT = { durationMin: null, coins: 0, usd: 0, violation: "" };
 /** Aturan yang tidak terkait satu kolom, seperti batas angka, diperiksa validateSession. */
 function finish(value: SessionInput, errors: DraftErrors): DraftResult {
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  const [problem] = validateSession({ ...value, id: "", code: "", date: "2000-01-01" });
+  const [problem] = validateSession({ ...value, id: "", code: "", date: "2000-01-01", review: null });
   if (!problem) return { ok: true, value };
   const slot = problem.includes("akun 2") ? 2 : 1;
   const field = problem.includes("koin") ? `coins${slot}` as const : problem.includes("USD") ? `usd${slot}` as const : "status";
@@ -115,6 +115,16 @@ function finish(value: SessionInput, errors: DraftErrors): DraftResult {
 
 export const hasSecondAccount = (draft: SessionDraft): boolean =>
   SECOND_ACCOUNT_FIELDS.some((field) => draft[field].trim() !== "");
+
+/** Peringatan USD janggal selagi mengetik. Menunggu koin dan USD dua-duanya terisi. */
+export function draftUsdWarnings(draft: SessionDraft): string[] {
+  return ([1, 2] as const).flatMap((slot) => {
+    const coins = parseWhole(draft[`coins${slot}`]);
+    const usd = parseDecimal(draft[`usd${slot}`]);
+    if (!coins.ok || !usd.ok || coins.value === null || usd.value === null) return [];
+    return usdProblem({ coins: coins.value, usd: usd.value, violation: draft[`violation${slot}`] }) ?? [];
+  });
+}
 
 /** Pesan pertama menurut urutan kolom di form. */
 export const firstDraftError = (errors: DraftErrors): string | undefined =>

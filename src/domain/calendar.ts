@@ -11,6 +11,9 @@ export function todayInJakarta(now: Date = new Date()): string {
   }).format(now);
 }
 
+/** Menit dalam satu hari. */
+export const DAY = 1440;
+
 export const monthOf = (date: string): string => date.slice(0, 7);
 
 export function isMonth(value: string): boolean {
@@ -33,6 +36,23 @@ export function shiftMonth(month: string, by: number): string {
   return new Date(Date.UTC(year, monthNumber - 1 + by, 1)).toISOString().slice(0, 7);
 }
 
+export function shiftDate(date: string, by: number): string {
+  const moved = new Date(`${date}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + by);
+  return moved.toISOString().slice(0, 10);
+}
+
+/**
+ * Bagian bulan sebelumnya yang setara dengan `month`. Bulan yang sudah lewat dibandingkan dengan sebulan penuh,
+ * bulan berjalan dengan tanggal yang sama (`upTo`).
+ */
+export function comparableRange(month: string, upTo: string, today: string): { from: string; to: string } {
+  const before = shiftMonth(month, -1);
+  const length = daysInMonth(before);
+  const lastDay = month < monthOf(today) ? length : Math.min(Number(upTo.slice(8)), length);
+  return { from: `${before}-01`, to: `${before}-${String(lastDay).padStart(2, "0")}` };
+}
+
 /** Semua tanggal dari `from` sampai `to`, termasuk keduanya. */
 export function dateRange(from: string, to: string): string[] {
   const dates: string[] = [];
@@ -42,4 +62,11 @@ export function dateRange(from: string, to: string): string[] {
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return dates;
+}
+
+/** Menit sejak 00:00 di Jakarta. */
+export function minutesInJakarta(now: Date = new Date()): number {
+  const [hour = 0, minute = 0] = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(now).split(":").map(Number);
+  return hour * 60 + minute;
 }

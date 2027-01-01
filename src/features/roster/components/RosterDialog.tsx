@@ -42,6 +42,7 @@ export function RosterDialog({ kind, row }: { kind: "host" | "account"; row?: Ro
         options={toOptions(EDITABLE_STATUSES)}
         placeholder={isEditable(status) ? undefined : "Pilih status"}
       />
+      <TextField label="Catatan" name="note" defaultValue={row?.note} maxLength={300} placeholder="Boleh kosong" />
       <p className="text-[13px] text-muted">
         {isHost
           ? "Host nonaktif tidak muncul lagi di Input Live. Riwayatnya tetap ada di rekap."

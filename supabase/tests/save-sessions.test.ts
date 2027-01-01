@@ -34,8 +34,8 @@ const countOn = (run: Run, date: string) =>
   run("select count(*)::int as n from public.live_sessions where session_date = $1", [date]);
 
 describe("menyimpan banyak host", () => {
-  it("officer menyimpan dua host sekaligus, dan log mencatat pelakunya", async () => {
-    const rows = await as(db, A.officer, async (run) => {
+  it("manager menyimpan dua host sekaligus, dan log mencatat pelakunya", async () => {
+    const rows = await as(db, A.manager, async (run) => {
       const two = { ...present(A), accounts: [result(1, A.account), result(2, A.secondAccount)] };
       expect(await save(run, [two, absent(A.secondHost)])).toEqual([{ saved: 2 }]);
       return run(
@@ -59,19 +59,19 @@ describe("menyimpan banyak host", () => {
     ["daftar kosong", /Belum ada host/, () => []],
   ])("tidak ada yang masuk kalau %s", async (_, message, sessions) => {
     // Transaksi sungguhan, bukan yang selalu dibatalkan, supaya terbukti tidak ada sisa.
-    await expect(as(db, A.officer, (run) => save(run, sessions()))).rejects.toThrow(message);
+    await expect(as(db, A.manager, (run) => save(run, sessions()))).rejects.toThrow(message);
     const { rows } = await db.query("select count(*)::int as n from public.live_sessions where session_date = '2026-11-03'");
     expect(rows).toEqual([{ n: 0 }]);
   });
 
   it("menolak host yang sudah tercatat di tanggal itu", async () => {
-    await expect(as(db, A.officer, (run) => save(run, [present(A)], A.agency, "2026-11-02"))).rejects.toThrow(/ALYA sudah tercatat/);
+    await expect(as(db, A.manager, (run) => save(run, [present(A)], A.agency, "2026-11-02"))).rejects.toThrow(/ALYA sudah tercatat/);
   });
 });
 
 describe("mengubah sesi", () => {
   it("mengganti hasil dan menghapus akun 2 yang dibatalkan", async () => {
-    const rows = await as(db, A.officer, async (run) => {
+    const rows = await as(db, A.manager, async (run) => {
       await update(run, A.session, { ...present(A), accounts: [result(1, A.account), result(2, A.secondAccount)] });
       await update(run, A.session, { ...present(A), accounts: [result(1, A.secondAccount, 90, 7)] });
       return run("select slot, account_id, duration_min, coins::int from public.live_session_accounts where session_id = $1", [A.session]);
@@ -80,7 +80,7 @@ describe("mengubah sesi", () => {
   });
 
   it("hadir menjadi sakit mengosongkan hasil", async () => {
-    const rows = await as(db, A.officer, async (run) => {
+    const rows = await as(db, A.manager, async (run) => {
       await update(run, A.session, absent(A.host));
       return run("select status, check_in_min from public.live_sessions where id = $1", [A.session]);
     });
@@ -89,7 +89,7 @@ describe("mengubah sesi", () => {
 
   it("memperbaiki data lama menghapus tanda perlu dicek", async () => {
     await db.query("update public.live_sessions set needs_review = true where id = $1", [A.session]);
-    const rows = await as(db, A.officer, async (run) => {
+    const rows = await as(db, A.manager, async (run) => {
       await update(run, A.session, present(A));
       return run("select needs_review from public.live_sessions where id = $1", [A.session]);
     });

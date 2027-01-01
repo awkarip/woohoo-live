@@ -19,7 +19,7 @@ export function Toast({ message }: { message: string }) {
   return (
     <div role="status">
       {message && (
-        <p className="fixed top-4 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-ink px-4 py-2.5 font-medium text-white">
+        <p className="fixed top-4 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-ink px-4 py-2.5 font-medium text-page">
           {message}
         </p>
       )}

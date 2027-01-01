@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { incompleteReason, latenessMinutes, totalCoins, totalDuration, totalUsd, validateSession } from "./session";
+import { canBulkApprove, incompleteReason, latenessMinutes, totalCoins, totalDuration, totalUsd, usdProblem, validateSession } from "./session";
 import { account, session } from "./test-helpers";
 
 const two = [account(), account({ slot: 2, accountId: "a2", durationMin: 60, coins: 500, usd: 2 })];
@@ -35,6 +35,28 @@ describe("data belum lengkap", () => {
     [null, session()],
     [null, session({ status: "SAKIT", checkInMin: null, accounts: [] })],
   ])("%s", (expected, s) => expect(incompleteReason(s)).toBe(expected));
+});
+
+describe("USD tidak sebanding dengan koin", () => {
+  it.each([
+    ["40% dari koin", 3000, 12, "", true],
+    ["sedikit lebih rendah", 2000, 7.9, "39,5%", true],
+    ["koin sangat sedikit, USD belum diisi", 7, 0, "", true],
+    ["tidak ada hasil", 0, 0, "", true],
+    ["turun separuh karena pelanggaran 20%", 4000, 8, "20%", true],
+    ["beberapa persen, dipakai yang terkecil", 1700, 3.2, "20%+19,50%", true],
+    ["turun separuh tanpa keterangan", 4000, 8, "", false],
+    ["pelanggaran tidak membuat USD lebih besar", 40, 0.6, "38%", false],
+    ["salah ketik koma", 3000, 120, "", false],
+    ["USD lupa diisi", 3000, 0, "", false],
+    ["USD ada tapi koin kosong", 0, 12, "", false],
+  ])("%s", (_, coins, usd, violation, isFine) => expect(usdProblem({ coins, usd, violation }) === null).toBe(isFine));
+
+  it("tidak ikut disetujui sekaligus", () => {
+    expect(canBulkApprove(session())).toBe(true);
+    expect(canBulkApprove(session({ accounts: [account({ usd: 40 })] }))).toBe(false);
+    expect(canBulkApprove(session({ status: null }))).toBe(false);
+  });
 });
 
 describe("validasi input baru", () => {

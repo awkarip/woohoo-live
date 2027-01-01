@@ -15,7 +15,7 @@ interface SegmentedLinksProps {
 /** Pilihan yang disimpan di URL, jadi tetap sama setelah halaman dimuat ulang. */
 export function SegmentedLinks({ label, items, active }: SegmentedLinksProps) {
   return (
-    <nav aria-label={label} className="inline-flex rounded-lg bg-[#f0f0f3] p-0.5">
+    <nav aria-label={label} className="inline-flex rounded-lg bg-fill p-0.5">
       {items.map((item) => {
         const isActive = item.value === active;
         return (

@@ -1,19 +1,20 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Card } from "@/components/Card";
 import { Toast, useToast } from "@/components/Toast";
 import { UnsavedChanges } from "@/components/UnsavedChanges";
-import { saveSessions, type SaveSessionsResult } from "@/data/session-actions";
+import { saveSessions } from "@/data/session-actions";
+import { NO_SCHEDULE } from "@/domain/report-board";
 import { firstDraftError, parseDraft, type DraftErrors } from "@/domain/session-draft";
+import { formatLabel } from "@/lib/format";
+import { trySave } from "@/lib/try-save";
 import { useSessionDrafts, type PendingHost } from "../hooks/useSessionDrafts";
 import type { AccountOption } from "./EditSession";
 import { HostRow, ROW_GRID } from "./HostRow";
 import { SortToggle, type SortBy } from "./SortToggle";
 
-const COLUMNS = ["Host", "Status", "Akun", "Jadwal", "Masuk", "Durasi", "Koin", "Pelanggaran", "USD", ""];
-const NO_SCHEDULE = 9999;
+const COLUMNS = ["Host", "Status", "Akun", "Jadwal", "Masuk", "Durasi", "Koin", "Pelanggaran", "USD", "Keterangan", ""];
 const NO_ERRORS: DraftErrors = {};
 
 const byName = (a: PendingHost, b: PendingHost) => a.name.localeCompare(b.name, "id", { numeric: true });
@@ -29,14 +30,24 @@ interface SessionFormProps {
 }
 
 export function SessionForm({ date, hosts, accounts, emptyMessage }: SessionFormProps) {
-  const { draftOf, errors, filled, dispatch } = useSessionDrafts(hosts);
+  const { draftOf, errors, filled, isTouched, dispatch } = useSessionDrafts(hosts);
   const [sortBy, setSortBy] = useState<SortBy>("schedule");
   const [problem, setProblem] = useState("");
   const [toast, showToast] = useToast();
   const [isSaving, startSaving] = useTransition();
 
   const sorted = [...hosts].sort(sortBy === "schedule" ? bySchedule : byName);
-  const filledSorted = sorted.filter((host) => filled.includes(host));
+  const expected = sorted.filter((h) => !h.isAbsent);
+  const absent = sorted.filter((h) => h.isAbsent);
+  const rowsOf = (list: PendingHost[]) => (
+    <ul className="xl:divide-y xl:divide-line">
+      {list.map((host) => (
+        <HostRow key={host.id} host={host} draft={draftOf(host)} errors={errors[host.id] ?? NO_ERRORS} accounts={accounts} dispatch={dispatch} />
+      ))}
+    </ul>
+  );
+  // Keterangan tanpa status ikut diperiksa, supaya tidak hilang diam-diam.
+  const filledSorted = sorted.filter((host) => filled.includes(host) || draftOf(host).note.trim());
 
   const reject = (rowErrors: Record<string, DraftErrors>, message?: string) => {
     dispatch({ type: "reject", errors: rowErrors });
@@ -59,7 +70,7 @@ export function SessionForm({ date, hosts, accounts, emptyMessage }: SessionForm
     setProblem("");
     startSaving(async () => {
       const result = await trySave(() => saveSessions({ date, sessions }));
-      if (!result.ok) return reject(result.rowErrors ?? {}, result.error);
+      if (!result.ok) return reject(("rowErrors" in result && result.rowErrors) || {}, result.error);
       dispatch({ type: "saved" });
       showToast(result.message);
     });
@@ -68,15 +79,15 @@ export function SessionForm({ date, hosts, accounts, emptyMessage }: SessionForm
   return (
     <>
       <Toast message={toast} />
-      {filled.length > 0 && <UnsavedChanges />}
+      {isTouched && <UnsavedChanges />}
       {hosts.length === 0 ? (
         <Card>
           <p className="py-4 text-center text-muted">{emptyMessage}</p>
         </Card>
       ) : (
         <Card
-          title={`Belum diisi (${hosts.length})`}
-          subtitle="Akun dan jadwal terisi dari data terakhir. Host tanpa status tidak ikut disimpan."
+          title={`Belum diisi (${expected.length})`}
+          subtitle="Jadwal terisi dari Absensi, jam masuk dari mesin, akun dari data terakhir. Host tanpa status tidak ikut disimpan."
           action={<SortToggle value={sortBy} onChange={setSortBy} onMarkAll={() => dispatch({ type: "markPresent", hosts })} />}
         >
           <div aria-hidden className={`${ROW_GRID} border-b border-line pb-2 text-xs font-semibold text-muted max-xl:hidden`}>
@@ -84,23 +95,29 @@ export function SessionForm({ date, hosts, accounts, emptyMessage }: SessionForm
               <span key={column}>{column}</span>
             ))}
           </div>
-          <ul className="xl:divide-y xl:divide-line">
-            {sorted.map((host) => (
-              <HostRow key={host.id} host={host} draft={draftOf(host)} errors={errors[host.id] ?? NO_ERRORS} accounts={accounts} dispatch={dispatch} />
-            ))}
-          </ul>
+          {expected.length > 0 ? rowsOf(expected) : <p className="py-4 text-center text-muted">Semua host yang dijadwalkan sudah tercatat.</p>}
+          {absent.length > 0 && (
+            <details className="mb-4 rounded-xl border border-line bg-page p-3">
+              <summary className="cursor-pointer font-semibold">
+                Tidak live menurut Absensi ({absent.length})
+                <span className="ml-2 font-normal text-muted">{absent.map((h) => `${h.name} ${describeAbsence(h)}`).join(", ")}</span>
+              </summary>
+              <p className="my-2 text-[13px] text-muted">Ikut tersimpan saat klik Simpan. Kalau ternyata live, ganti statusnya jadi Hadir.</p>
+              {rowsOf(absent)}
+            </details>
+          )}
           <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 rounded-b-xl border-t border-line bg-card px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
             <span aria-live="polite" className="mr-auto text-muted">
-              {filled.length > 0 ? `${filled.length} host siap disimpan` : "Belum ada host yang diisi"}
+              {filled.length > 0 ? readyMessage(filled.length, filled.filter((h) => draftOf(h).status !== "HADIR").length) : "Belum ada host yang diisi"}
             </span>
-            <p role="alert" className="font-medium text-accent-dark">
+            <p role="alert" className="font-medium text-danger">
               {problem}
             </p>
             <button
               type="button"
               onClick={save}
               disabled={isSaving}
-              className="min-h-10 cursor-pointer rounded-lg bg-accent px-5 font-semibold text-white hover:bg-accent-dark disabled:cursor-default disabled:opacity-60"
+              className="min-h-10 cursor-pointer rounded-lg bg-accent px-5 font-semibold text-on-accent hover:bg-accent-dark disabled:cursor-default disabled:opacity-60"
             >
               {isSaving ? "Menyimpan..." : "Simpan"}
             </button>
@@ -111,13 +128,5 @@ export function SessionForm({ date, hosts, accounts, emptyMessage }: SessionForm
   );
 }
 
-/** Koneksi putus tidak boleh menghapus isian, jadi kesalahannya diubah menjadi pesan. */
-async function trySave(run: () => Promise<SaveSessionsResult>): Promise<SaveSessionsResult> {
-  try {
-    return await run();
-  } catch (error) {
-    unstable_rethrow(error);
-    console.error(error);
-    return { ok: false, error: "Belum tersimpan. Periksa koneksi internet, lalu coba lagi." };
-  }
-}
+const describeAbsence = ({ initial }: PendingHost) => (initial.note || formatLabel(initial.status)).toLowerCase();
+const readyMessage = (total: number, notLive: number) => `${total} host siap disimpan${notLive > 0 ? `, ${notLive} tidak live` : ""}`;

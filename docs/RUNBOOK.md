@@ -16,7 +16,7 @@ Langkah kerja untuk database dan login. Jangan menulis kunci, password, atau dat
    ```
 
    `KODE_PROYEK` adalah bagian awal alamat proyek: `https://KODE_PROYEK.supabase.co`.
-5. Isi dua agensi palsu dan empat pengguna:
+5. Isi dua agensi palsu dan sepuluh pengguna:
 
    ```bash
    npm run db:seed
@@ -30,12 +30,15 @@ Langkah kerja untuk database dan login. Jangan menulis kunci, password, atau dat
 Tes otomatis memakai PostgreSQL di dalam Node, bukan proyek Supabase yang asli. Jadi cek ini juga di proyek uji coba:
 
 - Buka **Advisors > Security Advisor**. Tidak boleh ada tabel tanpa RLS.
-- Masuk sebagai officer. Halaman Kas tidak boleh menampilkan gaji, dan Beranda tidak boleh menampilkan saldo.
+- Masuk sebagai manager. Halaman Kas tidak boleh menampilkan gaji, dan Beranda tidak boleh menampilkan saldo.
+- Masuk sebagai talent manager. Menu Kas tidak boleh ada, dan `/cash` harus tidak ditemukan.
+- Masuk sebagai tim produksi. Hanya Absensi yang terbuka, tanpa tombol simpan.
+- Masuk sebagai host. Yang terbuka harus halaman laporan. Kirim satu laporan dengan 3 foto, lalu buka `/cash` dan `/sessions`: keduanya harus kembali ke halaman laporan.
 - Masuk sebagai owner Agensi Contoh B. Halaman Host & Akun hanya boleh berisi 4 host.
 
 ## 3. Menambah agensi dan pengguna asli
 
-Halaman undangan belum ada. Untuk sementara developer melakukannya lewat dashboard:
+Owner pertama dibuat developer lewat dashboard (langkah 1 dan 2). Setelah itu owner membuat akun lain sendiri di **Pengaturan > Akun & role**, asal `SUPABASE_SECRET_KEY` sudah diisi di server. Cara manual di bawah tetap bisa dipakai:
 
 1. Di **Authentication > Users**, pilih **Add user**. Salin UID-nya.
 2. Di **SQL Editor**, ganti isi yang berhuruf besar, lalu jalankan:
@@ -48,14 +51,14 @@ Halaman undangan belum ada. Untuk sementara developer melakukannya lewat dashboa
    select 'UID_PENGGUNA', id, 'NAMA OWNER', 'owner' from agensi;
    ```
 
-3. Untuk officer di agensi yang sudah ada:
+3. Untuk anggota lain di agensi yang sudah ada. Rolenya `manager`, `talent_manager`, atau `production`:
 
    ```sql
    insert into public.members (user_id, agency_id, name, role)
-   select 'UID_PENGGUNA', id, 'NAMA OFFICER', 'officer' from public.agencies where name = 'NAMA AGENSI';
+   select 'UID_PENGGUNA', id, 'NAMA MANAGER', 'manager' from public.agencies where name = 'NAMA AGENSI';
    ```
 
-4. Halaman kategori kas belum ada, jadi isi kategori agensi baru lewat **SQL Editor** juga. Kategori gaji wajib `true` di kolom terakhir, supaya tidak terlihat officer:
+4. Kategori bisa ditambah owner di halaman Pengaturan. Untuk mengisi kategori awal sekaligus, pakai **SQL Editor**. Kategori gaji wajib `true` di kolom terakhir, supaya tidak terlihat manager:
 
    ```sql
    insert into public.cash_categories (agency_id, name, type, is_sensitive)
@@ -66,9 +69,20 @@ Halaman undangan belum ada. Untuk sementara developer melakukannya lewat dashboa
    where a.name = 'NAMA AGENSI';
    ```
 
-5. Owner mengisi kurs dan saldo awal di halaman Pengaturan.
+5. Owner mengisi kurs, saldo awal, dan rekening di halaman Pengaturan. Rekening "Kas Utama" dibuat otomatis bersama agensinya. Aturan gaji diisi di halaman Gaji, dan aturan bonus host luar di tab Host luar. Kategori untuk bonus host luar dan bayaran sub agent juga wajib ditandai rahasia, sama seperti gaji.
 
-**Mencabut akses**: ubah `status` di tabel `members` menjadi `inactive`. Akses data langsung tertutup, tanpa menunggu pengguna keluar.
+6. Untuk login host, buat penggunanya seperti langkah 1, lalu sambungkan ke nama host yang sudah ada. **Jangan** dimasukkan ke `members`, karena anggota bisa membaca data agensi:
+
+   ```sql
+   insert into public.host_logins (user_id, agency_id, host_id)
+   select 'UID_PENGGUNA', h.agency_id, h.id
+   from public.hosts h join public.agencies a on a.id = h.agency_id
+   where a.name = 'NAMA AGENSI' and h.name = 'NAMA HOST';
+   ```
+
+   Host yang dijadikan `NONAKTIF` di halaman Host & Akun langsung kehilangan akses.
+
+**Mencabut akses**: pilih **Ubah > Nonaktif** di Pengaturan > Akun & role, atau ubah `status` di tabel `members` menjadi `inactive`. Akses data langsung tertutup, tanpa menunggu pengguna keluar.
 
 ## 4. Impor data asli
 
@@ -95,5 +109,19 @@ Baris yang ditandai `needs_review` tidak diubah. Lengkapi lewat Beranda atau Inp
 | :--- | :--- |
 | Muncul tulisan "Mode contoh" padahal sudah punya Supabase | `.env.local` kosong atau server belum dijalankan ulang |
 | "Belum punya akses" setelah masuk | Pengguna belum ada di tabel `members`, atau dia atau agensinya nonaktif |
-| "Bulan ... sudah tutup buku" | Owner harus mengosongkan `closed_at` bulan itu dulu |
+| "Bulan ... sudah tutup buku" | Owner membukanya lagi di Keuangan, tab Tutup buku |
 | `permission denied` | Kolom atau perintah itu memang tidak diizinkan di `..._access.sql` |
+
+## Menyambungkan mesin absensi Fingerspot
+
+Butuh aplikasi yang sudah online dengan HTTPS. Webhook tidak bisa mengirim ke `localhost`.
+
+1. Di Developer Fingerspot.io, daftarkan mesin dengan Cloud ID-nya, lalu buat API token.
+2. Isi `FINGERSPOT_API_TOKEN` di pengaturan server. Jangan simpan di Git atau kirim lewat chat.
+3. Di aplikasi, buka **Absensi > Mesin & PIN > Tambah mesin** dan isi Cloud ID yang sama.
+4. Salin alamat webhook di bawah nama mesin ke pengaturan webhook di Developer Fingerspot.io.
+5. Coba scan sekali. Tulisan "Terakhir kirim" harus berubah, dan PIN yang belum dikenal muncul di halaman itu.
+6. Pasangkan setiap PIN ke orangnya, dan isi jadwal masuk karyawan.
+
+Kalau alamat webhook bocor, pilih **Ubah > Buat alamat baru**, lalu ganti juga di Developer Fingerspot.io.
+Kalau webhook sempat mati, pakai **Tarik data** untuk mengambil yang terlewat, paling lama 60 hari ke belakang.

@@ -66,7 +66,7 @@ function LeaveDialog({ go, cancel, onDone }: Pending & { onDone: () => void }) {
         <button type="button" onClick={leave} className={`${BUTTON} border border-line hover:border-muted`}>
           Buang isian
         </button>
-        <button type="button" onClick={stay} className={`${BUTTON} bg-accent text-white hover:bg-accent-dark`}>
+        <button type="button" onClick={stay} className={`${BUTTON} bg-accent text-on-accent hover:bg-accent-dark`}>
           Tetap di sini
         </button>
       </div>

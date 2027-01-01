@@ -11,7 +11,11 @@ export interface PendingHost {
   id: string;
   name: string;
   scheduleMin: number | null;
-  /** Akun dan jadwal dari sesi terakhir. */
+  /** Menurut Absensi libur atau tidak masuk. */
+  isAbsent: boolean;
+  /** Ditampilkan di samping nama. */
+  hint: string | null;
+  /** Dari Absensi dan sesi terakhir. */
   initial: SessionDraft;
 }
 
@@ -79,7 +83,7 @@ function reducer(state: State, action: Action): State {
 export function useSessionDrafts(hosts: PendingHost[]) {
   const [state, dispatch] = useReducer(reducer, EMPTY);
   const draftOf = (host: PendingHost): SessionDraft => state.drafts[host.id] ?? host.initial;
-  return { draftOf, errors: state.errors, filled: hosts.filter((host) => draftOf(host).status), dispatch };
+  return { draftOf, errors: state.errors, filled: hosts.filter((host) => draftOf(host).status), isTouched: hosts.some((host) => host.id in state.drafts), dispatch };
 }
 
 export type DraftDispatch = ReturnType<typeof useSessionDrafts>["dispatch"];

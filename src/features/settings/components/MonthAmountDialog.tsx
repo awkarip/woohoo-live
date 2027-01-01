@@ -6,7 +6,8 @@ import { formatMonth } from "@/lib/format";
 interface MonthAmountDialogProps {
   kind: "rate" | "balance";
   trigger: string;
-  primary?: boolean;
+  /** Tombol tambah di kepala kartu. */
+  isNew?: boolean;
   month: string;
   /** Kosong berarti belum pernah diisi. */
   amount?: number;
@@ -16,7 +17,7 @@ const TEXT = {
   rate: {
     title: "Kurs USD",
     amount: "Kurs (Rp per USD)",
-    placeholder: "17.900",
+    placeholder: "16.500",
     hint: "Mengubah kurs ikut mengubah omzet bulan ini, dan bulan sesudahnya yang belum punya kurs sendiri.",
   },
   balance: {
@@ -30,7 +31,7 @@ const TEXT = {
 /** Titik ribuan dan koma desimal, tanpa pembulatan. */
 const toInput = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 
-export function MonthAmountDialog({ kind, trigger, primary, month, amount }: MonthAmountDialogProps) {
+export function MonthAmountDialog({ kind, trigger, isNew, month, amount }: MonthAmountDialogProps) {
   const text = TEXT[kind];
   // Kurs yang sudah ada dikunci bulannya, supaya mengubah tidak diam-diam menambah bulan lain.
   const isMonthLocked = kind === "rate" && amount !== undefined;
@@ -38,7 +39,7 @@ export function MonthAmountDialog({ kind, trigger, primary, month, amount }: Mon
     <FormDialog
       trigger={trigger}
       triggerLabel={amount === undefined ? undefined : `Ubah ${text.title} ${formatMonth(month)}`}
-      primary={primary}
+      secondary={isNew}
       title={isMonthLocked ? `${text.title} ${formatMonth(month)}` : text.title}
       action={kind === "rate" ? saveRate : saveFirstBalance}
     >

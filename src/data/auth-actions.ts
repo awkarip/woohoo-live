@@ -15,7 +15,7 @@ export interface LoginState {
 const credentials = z.object({ email: z.email(), password: z.string().min(1).max(200) });
 
 export async function login(_: LoginState, form: FormData): Promise<LoginState> {
-  if (isDemoMode()) redirect(ROUTES.overview);
+  if (isDemoMode()) redirect(ROUTES.mySchedule);
 
   const typed = form.get("email");
   const email = typeof typed === "string" ? typed.trim() : "";
@@ -25,7 +25,7 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   const supabase = await createActionClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { email, error: loginMessage(error.status) };
-  redirect(ROUTES.overview);
+  redirect(ROUTES.mySchedule);
 }
 
 export async function logout(): Promise<void> {

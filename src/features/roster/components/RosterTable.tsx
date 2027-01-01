@@ -10,6 +10,7 @@ export interface RosterRow {
   name: string;
   type: string;
   status: string;
+  note: string;
 }
 
 export type RosterSortKey = "name" | "type" | "status";
@@ -50,7 +51,10 @@ export function RosterTable({ rows, kind, sort, direction, hrefFor }: RosterTabl
           {rows.map((row) => (
             <tr key={row.id}>
               <td className="p-2 text-muted max-sm:hidden">{row.code}</td>
-              <td className="p-2 font-bold">{row.name}</td>
+              <td className="p-2">
+                <b>{row.name}</b>
+                {row.note && <span className="ml-2 text-xs text-muted max-sm:ml-0 max-sm:block">{row.note}</span>}
+              </td>
               {showType && <td className="p-2">{formatLabel(row.type)}</td>}
               <td className="p-2">
                 <Tag value={row.status} />

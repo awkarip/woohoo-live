@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { convertWorkbook, type ImportData } from "./convert";
-import { readWorkbook, type Workbook } from "./read-workbook";
+import { readWorkbook, type Workbook } from "../../src/lib/read-workbook";
 import { isClean, reconcile } from "./reconcile";
 import { openMemoryTarget, openSupabaseTarget, type ImportTarget } from "./targets";
 
@@ -51,7 +51,7 @@ async function main(): Promise<boolean> {
   const review = data.sessions.filter((s) => s.needs_review).length + data.cash.filter((k) => k.needs_review).length;
   print(`Terbaca: ${data.sessions.length} sesi, ${data.cash.length} transaksi kas, ${data.hosts.length} host, ${data.accounts.length} akun.`);
   print(`${review} baris ditandai perlu dicek. Isinya tidak diubah.`);
-  print(`Disembunyikan dari officer: ${data.categories.filter((c) => c.is_sensitive).map((c) => c.name).join(", ")}`);
+  print(`Disembunyikan dari manager: ${data.categories.filter((c) => c.is_sensitive).map((c) => c.name).join(", ")}`);
 
   const memory = await openMemoryTarget();
   const passed = await run("Uji di memori", memory, workbook, data);

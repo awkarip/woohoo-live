@@ -34,5 +34,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // webhook/ dipanggil mesin tanpa login. Kuncinya diperiksa di database.
+  // Ikon tab juga dipakai di halaman masuk.
+  matcher: ["/((?!webhook/|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png).*)"],
 };

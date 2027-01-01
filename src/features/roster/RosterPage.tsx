@@ -1,9 +1,9 @@
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { PageBody, PageHeader } from "@/components/PageHeader";
-import { SegmentedLinks } from "@/components/SegmentedLinks";
 import * as queries from "@/data/queries";
-import { getViewer } from "@/data/viewer";
+import { requireAccess } from "@/data/viewer";
+import { pageTitle } from "@/lib/navigation";
 import { ROUTES } from "@/lib/routes";
 import { hrefWith, readOption, type RawParams } from "@/lib/search-params";
 import { RosterDialog } from "./components/RosterDialog";
@@ -16,7 +16,7 @@ export async function RosterPage({ params }: { params: RawParams }) {
   const view = readOption(params, "view", ["hosts", "accounts"], "hosts");
   const sort = readOption(params, "sort", ["name", "type", "status"], "name");
   const direction = readOption(params, "dir", ["asc", "desc"], "asc");
-  const viewer = await getViewer();
+  const viewer = await requireAccess("live");
   const [hosts, accounts] = await Promise.all([queries.listHosts(viewer), queries.listAccounts(viewer)]);
 
   const source: RosterRow[] =
@@ -28,22 +28,14 @@ export async function RosterPage({ params }: { params: RawParams }) {
 
   return (
     <>
-      <PageHeader title="Host & Akun">
-        <SegmentedLinks
-          label="Jenis daftar"
-          active={view}
-          items={[
-            { value: "hosts", label: `Host (${hosts.length})`, href: hrefWith(ROUTES.roster, { view: "hosts" }) },
-            { value: "accounts", label: `Akun (${accounts.length})`, href: hrefWith(ROUTES.roster, { view: "accounts" }) },
-          ]}
-        />
+      <PageHeader {...pageTitle("roster", view)}>
         <RosterDialog key={kind} kind={kind} />
       </PageHeader>
       <PageBody>
         {rows.length === 0 ? (
           <EmptyState title={view === "hosts" ? "Belum ada host." : "Belum ada akun."} />
         ) : (
-          <Card>
+          <Card title={`${rows.length} ${view === "hosts" ? "host" : "akun"}`}>
             <RosterTable
               rows={rows}
               kind={kind}

@@ -3,23 +3,23 @@ import { netCash, openingBalanceFor, rateForMonth, revenueRupiah, sumCash } from
 import { cash } from "./test-helpers";
 
 describe("kurs dan omzet", () => {
-  const rates = { "2026-10": 17900, "2026-12": 18000 };
+  const rates = { "2026-10": 16500, "2026-12": 18000 };
 
   it("memakai kurs bulan terakhir kalau bulan itu kosong", () => {
-    expect(rateForMonth(rates, "2026-10")).toBe(17900);
-    expect(rateForMonth(rates, "2026-11")).toBe(17900);
+    expect(rateForMonth(rates, "2026-10")).toBe(16500);
+    expect(rateForMonth(rates, "2026-11")).toBe(16500);
     expect(rateForMonth(rates, "2027-01")).toBe(18000);
     expect(rateForMonth(rates, "2026-09")).toBe(null);
   });
 
   it("mengubah kurs Desember tidak mengubah Oktober dan November", () => {
     const changed = { ...rates, "2026-12": 20000 };
-    expect(rateForMonth(changed, "2026-10")).toBe(17900);
-    expect(rateForMonth(changed, "2026-11")).toBe(17900);
+    expect(rateForMonth(changed, "2026-10")).toBe(16500);
+    expect(rateForMonth(changed, "2026-11")).toBe(16500);
   });
 
   it("membulatkan sekali di akhir", () => {
-    expect(revenueRupiah(1234.56, 17900)).toBe(22_098_624);
+    expect(revenueRupiah(1234.56, 16500)).toBe(20_370_240);
     expect(revenueRupiah(0.01, 17950.5)).toBe(180);
   });
 });

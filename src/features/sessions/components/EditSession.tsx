@@ -2,8 +2,9 @@ import { SelectField, TextField } from "@/components/Field";
 import { FormDialog } from "@/components/FormDialog";
 import { updateSession } from "@/data/session-actions";
 import { sessionToDraft } from "@/domain/session-draft";
-import { SESSION_STATUSES, type LiveSession } from "@/domain/types";
-import { formatDate, formatLabel } from "@/lib/format";
+import { type LiveSession } from "@/domain/types";
+import { formatDate } from "@/lib/format";
+import { STATUS_OPTIONS } from "../lib/status-options";
 
 export interface AccountOption {
   id: string;
@@ -16,8 +17,6 @@ interface EditSessionProps {
   hostName: string;
   accounts: AccountOption[];
 }
-
-const STATUS_OPTIONS = SESSION_STATUSES.map((value) => ({ value, label: formatLabel(value) }));
 
 /** Akun nonaktif hanya muncul kalau memang sedang dipakai sesi ini. */
 export const accountOptions = (accounts: AccountOption[], current: string) =>

@@ -1,8 +1,9 @@
+import { DAY } from "./calendar";
+
 /** Membaca angka dan jam yang diketik pengguna dalam format Indonesia. */
 
 export type Parsed = { ok: true; value: number | null } | { ok: false };
 
-const DAY = 1440;
 const EMPTY: Parsed = { ok: true, value: null };
 const INVALID: Parsed = { ok: false };
 const GROUPED = /^\d{1,3}(\.\d{3})+$/;
@@ -14,6 +15,16 @@ export function parseWhole(text: string): Parsed {
   if (/^\d+$/.test(s)) return { ok: true, value: Number(s) };
   if (GROUPED.test(s)) return { ok: true, value: Number(s.replaceAll(".", "")) };
   return INVALID;
+}
+
+const SHORT_MONEY = /^(\d+(?:[.,]\d{1,2})?)\s*(rb|ribu|k|jt|juta)$/i;
+
+/** Nominal rupiah: `250.000`, `250rb`, atau `1,5jt`. `1.500rb` ditolak karena bisa berarti dua hal. */
+export function parseMoney(text: string): Parsed {
+  const short = SHORT_MONEY.exec(text.trim());
+  if (!short) return parseWhole(text);
+  const unit = /^j/i.test(short[2] ?? "") ? 1_000_000 : 1_000;
+  return { ok: true, value: Math.round(Number(short[1]?.replace(",", ".")) * unit) };
 }
 
 /**

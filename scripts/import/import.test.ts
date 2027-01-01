@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildExcel } from "../../src/lib/excel";
 import { convertWorkbook, excelDate, type ImportData } from "./convert";
-import { readWorkbook, type CellValue, type Row, type Workbook } from "./read-workbook";
+import { readWorkbook, type CellValue, type Row, type Workbook } from "../../src/lib/read-workbook";
 import { isClean, reconcile } from "./reconcile";
 import { openMemoryTarget, type ImportTarget } from "./targets";
 
@@ -17,7 +17,7 @@ const sheet = (...lines: (CellValue | null)[][]): Row[] =>
   }));
 
 function fakeWorkbook(): Workbook {
-  const settings = sheet(["Pengaturan"], [], [], ["Parameter"], ["Kurs", 17900, null, null, "HADIR", null, OCT_1, 1000], ["Lain", 1, null, null, null, null, "Isi tanggal 1"]);
+  const settings = sheet(["Pengaturan"], [], [], ["Parameter"], ["Kurs", 16500, null, null, "HADIR", null, OCT_1, 1000], ["Lain", 1, null, null, null, null, "Isi tanggal 1"]);
   return new Map([
     ["Host", sheet(["ID Host", "Nama"], ["H01", "ALYA", "KONTRAK", "AKTIF"], ["H02", "BUNGA", "BELUM DIISI", "NONAKTIF", "keluar"])],
     ["Akun", sheet(["ID Akun", "Username"], ["AK01", "alya.live", "AKTIF"], ["AK02", "bunga_", "PERLU KONFIRMASI"])],
@@ -100,7 +100,7 @@ describe("mengubah data", () => {
     expect(cash[2]).toMatchObject({ category_name: "Biaya Event", type: "income" });
     expect(cash[3]).toMatchObject({ amount: 0, needs_review: true, note: "nominal belum ada" });
     expect(categories.filter((c) => c.is_sensitive).map((c) => c.name)).toEqual(["Biaya Gaji Host", "Kasbon Host"]);
-    expect([rates, opening]).toEqual([[{ month: "2026-10-01", usd_rate: 17900 }], { month: "2026-10-01", amount: 1000 }]);
+    expect([rates, opening]).toEqual([[{ month: "2026-10-01", usd_rate: 16500 }], { month: "2026-10-01", amount: 1000 }]);
   });
 
   it("memakai kurs per bulan kalau ada", () => {
@@ -109,6 +109,12 @@ describe("mengubah data", () => {
     const { rates, opening } = convertWorkbook(workbook);
     expect(rates).toEqual([{ month: "2026-10-01", usd_rate: 18000 }, { month: "2026-11-01", usd_rate: 18100 }]);
     expect(opening?.amount).toBe(1000);
+  });
+
+  it("kurs yang sama di bulan berikutnya tidak ikut, supaya kurs baru terus berlaku", () => {
+    const workbook = withCell("Pengaturan", 5, "I", 18000);
+    workbook.get("Pengaturan")?.push({ number: 9, cells: { G: OCT_1 + 31, H: 5, I: 18000 } });
+    expect(convertWorkbook(workbook).rates).toEqual([{ month: "2026-10-01", usd_rate: 18000 }]);
   });
 
   it.each([

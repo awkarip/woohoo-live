@@ -13,6 +13,9 @@ export function readOption<T extends string>(params: RawParams, key: string, opt
   return options.find((option) => option === read(params, key)) ?? fallback;
 }
 
+/** Kata kunci dari kotak cari. */
+export const readSearch = (params: RawParams): string => read(params, "q").trim().slice(0, 80);
+
 export function readMonth(params: RawParams, fallback: string): string {
   const value = read(params, "month");
   return isMonth(value) ? value : fallback;

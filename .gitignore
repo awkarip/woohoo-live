@@ -15,3 +15,5 @@ supabase/.temp/
 *.xlsx
 *.xls
 *.csv
+# macOS
+.DS_Store
